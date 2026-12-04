@@ -39,11 +39,11 @@ hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/*
 !hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/exec/
 !hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/bdyfiles/
 
-# --- Experience Builder SDK (solo se versiona el widget personalizado) ---
+# --- Experience Builder SDK (se versiona el SDK con su prebuild dist/) ---
 experience-builder/.pnpm-store/
 experience-builder/client/node_modules/
 experience-builder/server/node_modules/
-experience-builder/client/dist/
+!experience-builder/client/dist/
 experience-builder/client/dist-download/
 experience-builder/client/temp/
 

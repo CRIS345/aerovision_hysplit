@@ -34,11 +34,10 @@ page_results/
 test_run
 scratch/
 
-# --- Binarios compilados de HYSPLIT (se montan como volumen) ---
-hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/
-
-# --- Frontend compilado (se genera con `flutter build web`) ---
-frontend/web/
+# --- HYSPLIT: versionar solo lo necesario para el motor local (exec + bdyfiles) ---
+hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/*
+!hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/exec/
+!hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/bdyfiles/
 
 # --- Experience Builder SDK (solo se versiona el widget personalizado) ---
 experience-builder/.pnpm-store/

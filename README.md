@@ -2,7 +2,7 @@
 
 Plataforma para **monitoreo de calidad del aire, cálculo de trayectorias y dispersión atmosférica (HYSPLIT), focos de calor (NASA FIRMS) y visualización geoespacial en ArcGIS Experience Builder**, con API REST en FastAPI y frontend Flutter Web.
 
-> Ecosistema: este repositorio (backend) + `aerovision_front` (cliente Flutter) + `hysplit_linux` (motor HYSPLIT local).
+> Ecosistema: este repositorio (backend) + **frontend Flutter** ([CRIS345/aerovision_app](https://github.com/CRIS345/aerovision_app)) + `hysplit_linux` (motor HYSPLIT local).
 
 **Contenido**
 
@@ -29,14 +29,14 @@ Componentes principales:
 | `services/history_service.py` | MongoDB | Historial de simulaciones |
 | `services/hysplit_service.py` | HYSPLIT (local `hyts_std` + NOAA READY API) | Motor de dispersión/trayectorias |
 | `experience-builder/…/aerovision-bridge` | ArcGIS Experience Builder widget (React/TS) | Puente con el frontend vía `postMessage` |
-| `frontend/` (web) + `aerovision_front/` | Flutter Web | Interfaz de usuario |
+| `frontend/` (web) + [frontend Flutter](https://github.com/CRIS345/aerovision_app) | Flutter Web | Interfaz de usuario |
 
 ### Diagrama de alto nivel
 
 ```
 ┌────────────────────┐   postMessage   ┌──────────────────────────────┐
 │  Flutter Web (front)│ ◄─────────────► │ ArcGIS Experience Builder    │
-│  aerovision_front   │  (iframe)       │  widget: aerovision-bridge   │
+│  aerovision_app     │  (iframe)       │  widget: aerovision-bridge   │
 └─────────┬──────────┘                 └──────────────┬───────────────┘
           │ HTTP/REST                                  │ (FeatureServer /
           ▼                                            │  Geocoder públicos)
@@ -223,7 +223,7 @@ Endpoints de descarga (prefijo `/api/v1/trajectories`):
 
 El widget se embebe en un **iframe** dentro de Flutter Web. La comunicación es por `window.postMessage` (en el widget) y `IFrameElement.contentWindow.postMessage` (en Flutter).
 
-- Lado Flutter: `aerovision_front/aerovision/lib/core/services/bridge/arcgis_bridge_web.dart` — inyecta un listener JS que filtra mensajes con `source === 'ARCGIS_EXB'` y los reenvía a un `StreamController`.
+- Lado Flutter ([CRIS345/aerovision_app](https://github.com/CRIS345/aerovision_app)): `lib/core/services/bridge/arcgis_bridge_web.dart` — inyecta un listener JS que filtra mensajes con `source === 'ARCGIS_EXB'` y los reenvía a un `StreamController`.
 - Lado widget: `window.addEventListener('message', handleMessage)` en [widget.tsx](experience-builder/client/your-extensions/widgets/aerovision-bridge/src/runtime/widget.tsx).
 
 ### 5.2 Funciones clave del widget
@@ -499,7 +499,7 @@ Cuando no se quiera depender del contenedor `experience-builder` (puertos 3000/3
 
 ### 8.5 Cambios en el frontend para cargar el mapa desde ArcGIS (sin contenedor local)
 
-El mapa se embebe por URL en un iframe desde `AppConstants.ARCGIS_EXB_URL` (en `aerovision_front/aerovision/lib/constants/app_constants.dart`). Hoy apunta al EXB local:
+El mapa se embebe por URL en un iframe desde `AppConstants.ARCGIS_EXB_URL` (en `lib/constants/app_constants.dart` del [frontend](https://github.com/CRIS345/aerovision_app)). Hoy apunta al EXB local:
 
 ```dart
 // Desarrollo local (contenedor experience-builder):
@@ -515,7 +515,7 @@ ARCGIS_EXB_URL_ANDROID => "<URL de la experiencia publicada en el portal>"
 ```
 
 Notas:
-- El widget `ArcGisExperienceMap` (`aerovision_front/aerovision/lib/widgets/arcgis_experience_map.dart`) ya acepta `experienceUrl` opcional, por lo que también se puede pasar la URL por instancia sin tocar las constantes.
+- El widget `ArcGisExperienceMap` (`lib/widgets/arcgis_experience_map.dart` del [frontend](https://github.com/CRIS345/aerovision_app)) ya acepta `experienceUrl` opcional, por lo que también se puede pasar la URL por instancia sin tocar las constantes.
 - El puente `postMessage` no requiere cambios: tanto el widget como Flutter usan `postMessage(..., '*')`, así que funciona aunque la experiencia se sirva desde otro origen (el portal).
 - Tras cambiar la URL, recompilar Flutter Web (`flutter build web` → `frontend/web`) y redesplegar el contenedor `frontend`.
 
@@ -550,11 +550,11 @@ Notas:
 
 ### 8.7 Frontend compilado (Flutter Web) — estado actual y actualización
 
-En producción se sirve la **versión ya compilada** de Flutter Web, no el código fuente. Este repositorio contiene el artefacto en `frontend/web/`; el código fuente vive en el repositorio separado `aerovision_front/aerovision`.
+En producción se sirve la **versión ya compilada** de Flutter Web, no el código fuente. Este repositorio contiene el artefacto en `frontend/web/`; el código fuente vive en el repositorio separado [CRIS345/aerovision_app](https://github.com/CRIS345/aerovision_app).
 
 | Elemento | Detalle |
 |---|---|
-| Código fuente | `aerovision_front/aerovision` (proyecto Flutter) |
+| Código fuente | [CRIS345/aerovision_app](https://github.com/CRIS345/aerovision_app) (proyecto Flutter) |
 | Build servido | `frontend/web/` (artefacto compilado de Flutter Web) |
 | Servidor | contenedor `frontend` (nginx:alpine), puerto interno `8082` |
 | Exposición pública | nginx-proxy-manager: `aerovision.lat` → `frontend:8082` |
@@ -564,10 +564,11 @@ En producción se sirve la **versión ya compilada** de Flutter Web, no el códi
 
 **Para modificarlo:**
 
-1. Editar el código en `aerovision_front/aerovision`.
+1. Editar el código en el [repositorio del frontend](https://github.com/CRIS345/aerovision_app).
 2. Compilar:
    ```bash
-   cd aerovision_front/aerovision
+   git clone https://github.com/CRIS345/aerovision_app.git aerovision_app
+   cd aerovision_app
    flutter pub get
    flutter build web --release
    ```
@@ -580,7 +581,8 @@ En producción se sirve la **versión ya compilada** de Flutter Web, no el códi
 **Ejecutar el frontend en desarrollo local** (sin compilar el build de producción):
 
 ```bash
-cd aerovision_front/aerovision
+git clone https://github.com/CRIS345/aerovision_app.git aerovision_app
+cd aerovision_app
 flutter pub get
 flutter run -d chrome
 ```
@@ -592,4 +594,4 @@ En modo desarrollo, el frontend usa las URLs de desarrollo definidas en `app_con
 
 Requisitos: tener el backend levantado (§8.2) y el contenedor `experience-builder` en marcha (§8.3).
 
-> Si cambias el dominio (`PROD_HOST`) o la URL del Experience Builder, compila con `--dart-define` (ver documentación del frontend, `aerovision_front/aerovision/docs/DOCUMENTACION_FRONTEND.md`).
+> Si cambias el dominio (`PROD_HOST`) o la URL del Experience Builder, compila con `--dart-define` (ver el [README del frontend](https://github.com/CRIS345/aerovision_app)).

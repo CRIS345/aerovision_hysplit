@@ -468,6 +468,8 @@ Para usar el SDK en el contenedor es necesario:
 
 Guía oficial (incluye el registro de la aplicación): <https://developers.arcgis.com/experience-builder/guide/install-guide/>.
 
+> La configuración de sign-in se guarda localmente en `experience-builder/server/public/signin-info.json`, que está **excluida de git** (`.gitignore`). Cada persona la genera al iniciar sesión con su propio portal y App ID, por lo que **no se comparten credenciales ni portales en el repositorio**.
+
 ### 8.3.3 Crear la experiencia (mapa de Colombia + widget) y hacerla pública
 
 1. Iniciar sesión en el SDK y crear una **nueva experiencia**.
@@ -475,6 +477,8 @@ Guía oficial (incluye el registro de la aplicación): <https://developers.arcgi
 3. Agregar el widget **`aerovision-bridge`** (compilado desde el SDK en desarrollo, o importado desde el portal en el modo oficial).
 4. Guardar y **compartir/hacer pública** la experiencia para que el iframe del frontend la cargue sin autenticación.
 5. El `id` de la experiencia resultante se usa en `ARCGIS_EXB_URL` (p. ej. `https://localhost:3001/experience/<id>/` en el SDK, o la URL pública del portal en producción). El frontend ya apunta a `/experience/1/`, por lo que conviene **guardar la experiencia con el id `1`** para no tener que recompilar; si se usa otro id, actualizar `ARCGIS_EXB_URL` y recompilar Flutter Web.
+
+> Las experiencias se guardan en `experience-builder/server/public/apps/`, que está **excluido de git** (`.gitignore`). Cada persona crea las suyas localmente; no se versionan experiencias ni sus metadatos (owner/portal).
 
 ### 8.4 Pasar a producción sin el contenedor local de Experience Builder
 

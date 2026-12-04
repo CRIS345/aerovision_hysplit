@@ -47,6 +47,13 @@ experience-builder/server/node_modules/
 experience-builder/client/dist-download/
 experience-builder/client/temp/
 
+# Config de sign-in de ArcGIS (portal + App ID) — cada persona la genera al iniciar sesión
+experience-builder/server/public/signin-info.json
+
+# Experiencias locales (apps) — cada persona crea las suyas
+experience-builder/server/public/apps/*
+!experience-builder/server/public/apps/.gitkeep
+
 # --- Artefactos ---
 *.tar.gz
 *.zip

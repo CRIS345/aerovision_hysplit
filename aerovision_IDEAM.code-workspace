@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../aerovision_front"
+		},
+		{
+			"path": "../hysplit_linux"
+		}
+	],
+	"settings": {}
+}

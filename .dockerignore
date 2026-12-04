@@ -1,0 +1,48 @@
+# --- Git / CI ---
+.git
+.github
+.gitignore
+.dockerignore
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- Secretos y entorno ---
+.env
+.env.*
+
+# --- Datos grandes (se montan como volúmenes en runtime) ---
+data/meteo/
+data/outputs/
+outputs/
+aerovision_results/
+page_results/
+test_run
+scratch/
+
+# --- Binarios HYSPLIT (se montan como volumen) ---
+hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/
+
+# --- Servicios separados ---
+frontend/
+experience-builder/
+
+# --- Artefactos ---
+*.tar.gz
+*.zip
+tests/
+
+# --- OS / editores ---
+.DS_Store
+.idea/
+.vscode/

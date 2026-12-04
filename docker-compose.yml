@@ -1,0 +1,196 @@
+services:
+
+  mongo:
+    image: mongo
+    container_name: local-mongo-ideam
+    restart: always
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${DB_USER:-aerovision}
+      - MONGO_INITDB_ROOT_PASSWORD=${DB_PASS}
+    volumes:
+      - mongo_data_ideam_real:/data/db
+      - mongo_config_ideam_real:/data/configdb
+    ports:
+      - "127.0.0.1:27017:27017"
+    command: mongod --wiredTigerCacheSizeGB 1
+    networks:
+      - aerovision
+
+  redis:
+    image: redis:7-alpine
+    container_name: aerovision-redis
+    restart: always
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - aerovision
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aerovision-ideam
+    restart: always
+    depends_on:
+      redis:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/app
+      - MONGO_URI=mongodb://${DB_USER:-aerovision}:${DB_PASS}@mongo:27017/
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - HYSPLIT_DIR=/opt/hysplit
+      - HYSPLIT_EXEC_PATH=/opt/hysplit/exec/hyts_std
+      - METEO_DIR=/app/data/meteo
+      - OUTPUT_DIR=/app/data/outputs
+    volumes:
+      - .:/app
+      - /app/.venv
+      - ./hysplit.v5.4.2_UbuntuOS20.04.6LTS_public:/opt/hysplit
+      - ./data/meteo:/app/data/meteo
+      - ./data/outputs:/app/data/outputs
+    command: [ "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "2" ]
+    ports:
+      - "8080:8080"
+    networks:
+      - aerovision
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aerovision-hysplit-worker
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/app
+      - MONGO_URI=mongodb://${DB_USER:-aerovision}:${DB_PASS}@mongo:27017/
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - HYSPLIT_DIR=/opt/hysplit
+      - HYSPLIT_EXEC_PATH=/opt/hysplit/exec/hyts_std
+      - METEO_DIR=/app/data/meteo
+      - OUTPUT_DIR=/app/data/outputs
+    volumes:
+      - .:/app
+      - /app/.venv
+      - ./hysplit.v5.4.2_UbuntuOS20.04.6LTS_public:/opt/hysplit
+      - ./data/meteo:/app/data/meteo
+      - ./data/outputs:/app/data/outputs
+    command: [ "celery", "-A", "core.celery_app.celery_app", "worker", "--loglevel=info", "--concurrency=2" ]
+    networks:
+      - aerovision
+
+  beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aerovision-hysplit-beat
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/app
+      - MONGO_URI=mongodb://${DB_USER:-aerovision}:${DB_PASS}@mongo:27017/
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - METEO_DIR=/app/data/meteo
+      - OUTPUT_DIR=/app/data/outputs
+    volumes:
+      - .:/app
+      - /app/.venv
+      - ./data/meteo:/app/data/meteo
+      - ./data/outputs:/app/data/outputs
+    command: [ "celery", "-A", "core.celery_app.celery_app", "beat", "--loglevel=info" ]
+    networks:
+      - aerovision
+
+  experience-builder:
+    build:
+      context: ./experience-builder
+      dockerfile: Dockerfile.exb
+    container_name: aerovision-experience-builder
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - ./experience-builder:/app
+      - exb_server_node_modules:/app/server/node_modules
+      - exb_client_node_modules:/app/client/node_modules
+    environment:
+      - NODE_ENV=development
+    networks:
+      - aerovision
+
+  frontend:
+    image: nginx:alpine
+    container_name: aerovision-frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/web:/usr/share/nginx/html:ro
+    ports:
+      - "8082:80"
+    networks:
+      - aerovision
+
+  nginx-proxy-manager:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: aerovision-npm
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "81:81"
+      - "443:443"
+    volumes:
+      - npm_data:/data
+      - npm_letsencrypt:/etc/letsencrypt
+    depends_on:
+      - app
+      - experience-builder
+      - frontend
+    networks:
+      - aerovision
+
+networks:
+  aerovision:
+
+volumes:
+  mongo_data_ideam_real:
+    external: true
+    name: mongo_data_ideam
+  mongo_config_ideam_real:
+    external: true
+    name: mongo_config_ideam
+  redis_data:
+  exb_server_node_modules:
+  exb_client_node_modules:
+  npm_data:
+  npm_letsencrypt:

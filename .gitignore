@@ -1,0 +1,59 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+*.egg-info/
+wheels/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+celerybeat-schedule*
+.tpi
+
+
+# --- Secretos y entorno ---
+.env
+.env.*
+!.env.example
+
+# --- Datos y resultados generados en runtime ---
+data/meteo/*
+!data/meteo/.gitkeep
+data/outputs/*
+!data/outputs/.gitkeep
+outputs/
+aerovision_results/
+page_results/
+test_run
+scratch/
+
+# --- Binarios compilados de HYSPLIT (se montan como volumen) ---
+hysplit.v5.4.2_UbuntuOS20.04.6LTS_public/
+
+# --- Frontend compilado (se genera con `flutter build web`) ---
+frontend/web/
+
+# --- Experience Builder SDK (solo se versiona el widget personalizado) ---
+experience-builder/.pnpm-store/
+experience-builder/client/node_modules/
+experience-builder/server/node_modules/
+experience-builder/client/dist/
+experience-builder/client/dist-download/
+experience-builder/client/temp/
+
+# --- Artefactos ---
+*.tar.gz
+*.zip
+
+# --- OS / editores ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

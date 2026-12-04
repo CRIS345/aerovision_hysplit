@@ -1,0 +1,22 @@
+{
+  "name": "aerovision-bridge",
+  "label": "AeroVision Bridge",
+  "type": "widget",
+  "version": "1.0.0",
+  "exbVersion": "1.21.0",
+  "author": "IDEAM AeroVision",
+  "description": "Headless Bridge widget for communicating with Flutter AeroVision app (markers, measurements, and fire dispersion plumes)",
+  "copyright": "",
+  "license": "http://www.apache.org/licenses/LICENSE-2.0",
+  "dependency": "jimu-arcgis",
+  "properties": {
+    "hasSettingPage": true
+  },
+  "translatedLocales": [
+    "en"
+  ],
+  "defaultSize": {
+    "width": 0,
+    "height": 0
+  }
+}

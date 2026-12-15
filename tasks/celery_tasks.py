@@ -102,18 +102,6 @@ def run_trajectory_task(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
                 logger.error(
                     f"[{self.request.id}] Error en simulación NOAA READY ({id_corrida}): {friendly_err} | Detalle: {api_err}"
                 )
-                self.update_state(
-                    state="FAILURE",
-                    meta={
-                        "id_corrida": id_corrida,
-                        "status": "FAILURE",
-                        "progress": 0,
-                        "message": friendly_err,
-                        "error": friendly_err,
-                        "technical_detail": str(api_err),
-                        "use_api": True,
-                    }
-                )
                 raise RuntimeError(friendly_err)
 
             uuid = geojson_data.get("properties", {}).get("uuid", id_corrida)
@@ -222,18 +210,6 @@ def run_trajectory_task(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
         except Exception as sim_err:
             friendly_err = format_trajectory_error_message(sim_err, req)
             logger.error(f"[{self.request.id}] Error ejecutando simulación local hyts_std para {id_corrida}: {friendly_err}")
-            self.update_state(
-                state="FAILURE",
-                meta={
-                    "id_corrida": id_corrida,
-                    "status": "FAILURE",
-                    "progress": 0,
-                    "message": friendly_err,
-                    "error": friendly_err,
-                    "technical_detail": str(sim_err),
-                    "use_api": False,
-                }
-            )
             raise RuntimeError(friendly_err)
 
         self.update_state(
@@ -259,18 +235,6 @@ def run_trajectory_task(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
         except Exception as parse_err:
             friendly_err = format_trajectory_error_message(parse_err, req)
             logger.error(f"[{self.request.id}] Error procesando tdump para {id_corrida}: {friendly_err}")
-            self.update_state(
-                state="FAILURE",
-                meta={
-                    "id_corrida": id_corrida,
-                    "status": "FAILURE",
-                    "progress": 0,
-                    "message": friendly_err,
-                    "error": friendly_err,
-                    "technical_detail": str(parse_err),
-                    "use_api": False,
-                }
-            )
             raise RuntimeError(friendly_err)
 
         self.update_state(
@@ -377,17 +341,6 @@ def run_trajectory_task(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
         logger.error(
             f"[{self.request.id}] Error inesperado en run_trajectory_task para corrida {id_corrida}: {friendly_err} | Detalle: {exc}",
             exc_info=True
-        )
-        self.update_state(
-            state="FAILURE",
-            meta={
-                "id_corrida": id_corrida,
-                "status": "FAILURE",
-                "progress": 0,
-                "message": friendly_err,
-                "error": friendly_err,
-                "technical_detail": str(exc),
-            }
         )
         raise RuntimeError(friendly_err)
 
@@ -532,16 +485,5 @@ def run_concentration_task(
     except Exception as exc:
         err_msg = f"Error en simulación de concentración HYSPLIT (hycs_std): {exc}"
         logger.error(f"[{self.request.id}] {err_msg}", exc_info=True)
-        self.update_state(
-            state="FAILURE",
-            meta={
-                "id_corrida": id_corrida,
-                "status": "FAILURE",
-                "progress": 0,
-                "message": err_msg,
-                "error": err_msg,
-                "technical_detail": str(exc),
-            }
-        )
         raise RuntimeError(err_msg)
 

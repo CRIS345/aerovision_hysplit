@@ -128,6 +128,18 @@ async def run_trajectory(req: TrajectoryRequest):
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Archivo meteorologico '{req.meteo_filename}' no encontrado en {settings.METEO_DIR}"
             )
+        if req.meteo_filename.lower().startswith("gdas1."):
+            from services.meteo_downloader import get_missing_gdas1_files
+            required, missing = get_missing_gdas1_files(req.start_time, req.duration_hours)
+            if missing:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        f"Faltan archivos GDAS1 para cubrir la simulación completa ({abs(req.duration_hours)}h "
+                        f"{'hacia atrás' if req.duration_hours < 0 else 'hacia adelante'}): {', '.join(missing)}. "
+                        f"Requeridos: {', '.join(required)}. Descárguelos para continuar."
+                    ),
+                )
 
     id_corrida = req.generate_id_corrida()
 

@@ -9,7 +9,7 @@ from typing import Tuple, Optional
 
 from core.config import settings
 from models.schemas import TrajectoryRequest
-from services.meteo_downloader import parse_gdas1_filename_dates
+from services.meteo_downloader import parse_gdas1_filename_dates, get_required_gdas1_files
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +96,8 @@ def write_control_file(
     output_filename: str = "tdump",
 ) -> None:
     eff_time, eff_file = resolve_valid_simulation_time(req, meteo_dir)
+    if eff_time.tzinfo is not None:
+        eff_time = eff_time.astimezone(timezone.utc)
     yy = eff_time.strftime("%y")
     mm = eff_time.strftime("%m")
     dd = eff_time.strftime("%d")
@@ -112,11 +114,11 @@ def write_control_file(
     # Identificar grillas meteorológicas disponibles (incluyendo semanas adicionales del mismo mes)
     meteo_files = [eff_file]
     if eff_file.startswith("gdas1."):
-        # Prefijo de mes/año (ej. gdas1.oct26.)
-        prefix = ".".join(eff_file.split(".")[:2]) + "."
-        for candidate in sorted(meteo_dir.glob(f"{prefix}w*")):
-            if candidate.name != eff_file and candidate.is_file() and candidate.stat().st_size > 10 * 1024 * 1024:
-                meteo_files.append(candidate.name)
+        # Todas las semanas que cubre la ventana [inicio, inicio + duración], aunque crucen de mes
+        for name in get_required_gdas1_files(eff_time, req.duration_hours):
+            candidate = meteo_dir / name
+            if name not in meteo_files and candidate.is_file() and candidate.stat().st_size > 10 * 1024 * 1024:
+                meteo_files.append(name)
 
     heights = req.heights_agl if req.heights_agl else [req.alt_agl]
     heights = [float(h) for h in heights[:3]]

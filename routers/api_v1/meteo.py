@@ -12,6 +12,7 @@ from services.meteo_downloader import (
     parse_gdas1_filename_dates,
     get_gdas1_filename,
     check_meteo_file_exists,
+    get_missing_gdas1_files,
     get_download_progress,
     download_gdas1_file,
     ACTIVE_DOWNLOADS,
@@ -58,8 +59,25 @@ async def list_meteo_files() -> List[Dict[str, Any]]:
 @router.get("/check-file", summary="Verificar si existe archivo GDAS1 en el servidor")
 async def check_file(
     date: Optional[str] = Query(None, description="Fecha ISO (ej. 2026-10-10T12:00:00Z)"),
-    filename: Optional[str] = Query(None, description="Nombre de archivo GDAS1 (ej. gdas1.oct26.w2)")
+    filename: Optional[str] = Query(None, description="Nombre de archivo GDAS1 (ej. gdas1.oct26.w2)"),
+    duration_hours: Optional[int] = Query(None, description="Duración con signo (negativo = backward). Con 'date' valida toda la ventana.")
 ) -> Dict[str, Any]:
+    # Validación de ventana completa: todas las semanas GDAS1 entre inicio e inicio+duración
+    if date and duration_hours is not None:
+        try:
+            dt = datetime.fromisoformat(date.replace("Z", "+00:00"))
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Fecha inválida: {e}")
+        required, missing = get_missing_gdas1_files(dt, duration_hours)
+        return {
+            "filename": required[0] if len(required) == 1 else ", ".join(required),
+            "required_files": required,
+            "missing_files": missing,
+            "exists": not missing,
+            "status": "ready" if not missing else "missing",
+            "progress": 100.0 if not missing else 0.0,
+        }
+
     target_filename = filename
     if not target_filename and date:
         try:

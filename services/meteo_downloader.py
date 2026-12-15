@@ -84,6 +84,36 @@ def parse_gdas1_filename_dates(filename: str) -> Optional[Tuple[datetime, dateti
         return None
 
 
+def get_required_gdas1_files(start_dt: datetime, duration_hours: int) -> List[str]:
+    """
+    Retorna todos los archivos semanales GDAS1 necesarios para cubrir la ventana completa
+    de la simulación: [inicio, inicio + duración] (duración negativa = backward).
+    Ej: 2026-10-08 00Z con -48h -> ['gdas1.oct26.w1', 'gdas1.oct26.w2']
+    """
+    if start_dt.tzinfo is None:
+        start_dt = start_dt.replace(tzinfo=timezone.utc)
+    start_dt = start_dt.astimezone(timezone.utc)
+    end_dt = start_dt + timedelta(hours=duration_hours)
+    t, t_end = min(start_dt, end_dt), max(start_dt, end_dt)
+
+    files: List[str] = []
+    while True:
+        name = get_gdas1_filename(t)
+        if name not in files:
+            files.append(name)
+        if t >= t_end:
+            break
+        t = min(t + timedelta(hours=3), t_end)
+    return files
+
+
+def get_missing_gdas1_files(start_dt: datetime, duration_hours: int, target_dir: Optional[Path] = None) -> Tuple[List[str], List[str]]:
+    """Retorna (requeridos, faltantes) para la ventana de simulación."""
+    required = get_required_gdas1_files(start_dt, duration_hours)
+    missing = [f for f in required if not check_meteo_file_exists(f, target_dir)[0]]
+    return required, missing
+
+
 def check_meteo_file_exists(filename: str, target_dir: Optional[Path] = None) -> Tuple[bool, Optional[float]]:
     """Verifica si un archivo meteorológico existe y tiene un tamaño válido (> 10 MB)."""
     meteo_dir = target_dir or Path(settings.METEO_DIR)

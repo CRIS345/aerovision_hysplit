@@ -319,6 +319,17 @@ class HysplitService:
         )
         id_corrida = core_req.generate_id_corrida()
 
+        # Validar que existan TODAS las semanas GDAS1 que cubre la ventana de simulación
+        if meteo_file.lower().startswith("gdas1."):
+            from services.meteo_downloader import get_missing_gdas1_files
+            required, missing = get_missing_gdas1_files(st_dt, duration_h)
+            if missing:
+                raise ValueError(
+                    f"Faltan archivos GDAS1 para cubrir la simulación completa ({abs(duration_h)}h "
+                    f"{'hacia atrás' if duration_h < 0 else 'hacia adelante'}): {', '.join(missing)}. "
+                    f"Requeridos: {', '.join(required)}. Descárguelos para continuar."
+                )
+
         # Comprobación de disponibilidad de workers en Celery
         used_celery = False
         raw_result = None
